@@ -36,7 +36,7 @@ public class OrderPersistence {
         for (OrderLine line : lines) {
             orderItemRepository.save(
                     new OrderItem(
-                            order.getId(),
+                            order,
                             line.product(),
                             line.quantity()));
         }
