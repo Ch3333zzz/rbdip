@@ -45,15 +45,18 @@ public class OrderPersistence {
     }
 
     private Customer findOrCreateCustomer(CreateOrderRequest request) {
+        Customer customer = new Customer(
+                request.customerFullName(),
+                request.customerAddress(),
+                request.customerPhone());
+
         return customerRepository
-                .findByFullNameAndAddressAndPhone(
-                        request.customerFullName(),
-                        request.customerAddress(),
-                        request.customerPhone())
-                .orElseGet(() -> customerRepository.save(
-                        new Customer(
-                                request.customerFullName(),
-                                request.customerAddress(),
-                                request.customerPhone())));
+                .findByFirstNameAndLastNameAndAddressAndPhone(
+                        customer.getFirstName(),
+                        customer.getLastName(),
+                        customer.getAddress(),
+                        customer.getPhone())
+                .orElseGet(() -> customerRepository.save(customer));
     }
+
 }
