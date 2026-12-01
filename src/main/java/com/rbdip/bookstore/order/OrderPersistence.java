@@ -3,6 +3,9 @@ package com.rbdip.bookstore.order;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
+import com.rbdip.bookstore.customer.Customer;
+import com.rbdip.bookstore.customer.CustomerRepository;
+
 @Component
 public class OrderPersistence {
 
@@ -10,36 +13,47 @@ public class OrderPersistence {
 
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
+    private final CustomerRepository customerRepository;
 
     public OrderPersistence(
             OrderRepository orderRepository,
-            OrderItemRepository orderItemRepository) {
+            OrderItemRepository orderItemRepository,
+            CustomerRepository customerRepository) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
+        this.customerRepository = customerRepository;
     }
 
     public Order save(
             CreateOrderRequest request,
             List<OrderLine> lines) {
 
-        Order order = new Order(
-                request.customerFullName(),
-                request.customerAddress(),
-                request.customerPhone(),
-                INITIAL_STATUS);
+        Customer customer = findOrCreateCustomer(request);
 
-        order = orderRepository.save(order);
+        Order order = orderRepository.save(
+                new Order(customer, INITIAL_STATUS));
 
         for (OrderLine line : lines) {
-            OrderItem item = new OrderItem(
-                    order.getId(),
-                    line.product().getName(),
-                    line.product().getPrice(),
-                    line.quantity());
-
-            orderItemRepository.save(item);
+            orderItemRepository.save(
+                    new OrderItem(
+                            order.getId(),
+                            line.product(),
+                            line.quantity()));
         }
 
         return order;
+    }
+
+    private Customer findOrCreateCustomer(CreateOrderRequest request) {
+        return customerRepository
+                .findByFullNameAndAddressAndPhone(
+                        request.customerFullName(),
+                        request.customerAddress(),
+                        request.customerPhone())
+                .orElseGet(() -> customerRepository.save(
+                        new Customer(
+                                request.customerFullName(),
+                                request.customerAddress(),
+                                request.customerPhone())));
     }
 }
